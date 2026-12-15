@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-GJAOYZaEYuIAYChBIJOkaG3HIeOAU2oyZ05/e4bXUYs='; style-src 'unsafe-inline'">
+<title>Back to Finance Buddy</title>
+<style>
+  body { font: 16px/1.5 -apple-system, system-ui, sans-serif; max-width: 34rem; margin: 4rem auto; padding: 0 1.5rem; color: #1d1d1f; }
+  h1 { font-size: 1.4rem; }
+  code { display: block; padding: .75rem; background: #f2f2f4; border-radius: 8px; word-break: break-all; user-select: all; }
+  .muted { color: #6e6e73; font-size: .9rem; }
+  @media (prefers-color-scheme: dark) { body { background: #1d1d1f; color: #f5f5f7; } code { background: #2c2c2e; } }
+</style>
+</head>
+<body>
+<h1 id="title">Opening Finance Buddy…</h1>
+<p id="text">Your bank sent you back here. Finance Buddy on your Mac takes it from here.</p>
+<div id="fallback" hidden>
+  <p>If Finance Buddy did not open, copy this and paste it in Settings › Bank feed:</p>
+  <code id="code"></code>
+</div>
+<p class="muted">This page only passes your bank's one-time approval code to the app. It stores nothing, loads nothing from anywhere else, and sends nothing anywhere.</p>
+<script>
+(function () {
+  // Only these come through, and only to the app on this Mac.
+  var given = new URLSearchParams(location.search);
+  var kept = new URLSearchParams();
+  ["code", "state", "error", "error_description"].forEach(function (k) {
+    var v = given.get(k);
+    if (v !== null && v.length < 4096) kept.set(k, v);
+  });
+  if (!kept.has("code") && !kept.has("error")) {
+    document.getElementById("title").textContent = "Nothing to pass on";
+    document.getElementById("text").textContent = "This page is where your bank returns you after you approve Finance Buddy. Start from Settings › Bank feed in the app.";
+    return;
+  }
+  if (kept.has("error")) {
+    document.getElementById("title").textContent = "The bank did not give access";
+    document.getElementById("text").textContent = kept.get("error_description") || kept.get("error");
+  }
+  var link = "financebuddy://bank?" + kept.toString();
+  document.getElementById("code").textContent = link;
+  history.replaceState(null, "", location.pathname);   // the code leaves the address bar
+  location.href = link;
+  setTimeout(function () { document.getElementById("fallback").hidden = false; }, 1500);
+})();
+</script>
+</body>
+</html>
